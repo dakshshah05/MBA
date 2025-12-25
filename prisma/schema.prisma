@@ -1,0 +1,81 @@
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+// Enum definitions removed for SQLite compatibility
+
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String    @unique
+  password      String?
+  role          String    @default("STUDENT") // WAS ENUM
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  student       Student?
+  consultantLeads Lead[]  @relation("ConsultantLeads")
+}
+
+model Student {
+  id            String    @id @default(cuid())
+  userId        String    @unique
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  consultantId  String?
+  branch        String?
+  admissionStatus String @default("NEW") // WAS ENUM
+  collegeFees   Float     @default(0)
+  consultFees   Float     @default(0)
+
+  payments      Payment[]
+  documents     Document[]
+}
+
+model Lead {
+  id            String    @id @default(cuid())
+  name          String
+  email         String
+  phone         String
+  branch        String
+  feesOffered   Float
+  status        String    @default("NEW") // WAS ENUM
+  createdAt     DateTime   @default(now())
+  
+  consultantId  String
+  consultant    User       @relation("ConsultantLeads", fields: [consultantId], references: [id])
+  
+  studentId     String?    @unique 
+}
+
+model Seat {
+  id            String    @id @default(cuid())
+  branch        String    @unique
+  totalSeats    Int
+  admittedSeats Int       @default(0)
+  blockedSeats  Int       @default(0)
+}
+
+model Payment {
+  id            String    @id @default(cuid())
+  studentId     String
+  student       Student   @relation(fields: [studentId], references: [id])
+  amount        Float
+  paymentType   String // WAS ENUM
+  paymentDate   DateTime  @default(now())
+  receiptUrl    String?
+}
+
+model Document {
+   id String @id @default(cuid())
+   studentId String
+   student Student @relation(fields: [studentId], references: [id])
+   type String
+   url String
+   createdAt DateTime @default(now())
+}
